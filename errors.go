@@ -32,6 +32,11 @@ const CodeInsufficientBalance = "INSUFFICIENT_BALANCE"
 // — the helper covers both the typed sentinel and the raw *APIError 402.
 var ErrInsufficientBalance = errors.New("qai: insufficient balance")
 
+// CodeModelDeprecated is the code the gateway answers (400) when a request
+// names a model it still lists but no longer serves. APIError.Replacement
+// names the model to use instead.
+const CodeModelDeprecated = "MODEL_DEPRECATED"
+
 // APIError is returned when the API responds with a non-2xx status code.
 type APIError struct {
 	// StatusCode is the HTTP status code from the response.
@@ -45,6 +50,11 @@ type APIError struct {
 
 	// RequestID is the unique request identifier from the X-QAI-Request-Id header.
 	RequestID string `json:"-"`
+
+	// Replacement is the model the gateway names in place of a deprecated
+	// one (the Qai-Model-Replacement header on a MODEL_DEPRECATED refusal).
+	// Empty on every other error.
+	Replacement string `json:"-"`
 }
 
 // apiErrorBody matches the JSON error envelope from the API.
@@ -95,6 +105,20 @@ func (e *APIError) IsInsufficientBalance() bool {
 		return true
 	}
 	return e.Code == CodeInsufficientBalance
+}
+
+// IsModelDeprecated returns true if the request named a model the gateway
+// no longer serves (400 MODEL_DEPRECATED). Retrying with the same model will
+// not help; Replacement names the one to use.
+func (e *APIError) IsModelDeprecated() bool {
+	return e.Code == CodeModelDeprecated
+}
+
+// IsModelDeprecatedError checks whether an error is a MODEL_DEPRECATED
+// APIError, unwrapping as errors.As does.
+func IsModelDeprecatedError(err error) bool {
+	var e *APIError
+	return errors.As(err, &e) && e.IsModelDeprecated()
 }
 
 // IsRateLimitError checks whether an error is a rate limit APIError.

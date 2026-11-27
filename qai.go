@@ -204,10 +204,11 @@ func parseAPIError(resp *http.Response, requestID string) *APIError {
 	body, _ := io.ReadAll(resp.Body)
 
 	apiErr := &APIError{
-		StatusCode: resp.StatusCode,
-		RequestID:  requestID,
-		Code:       http.StatusText(resp.StatusCode),
-		Message:    string(body),
+		StatusCode:  resp.StatusCode,
+		RequestID:   requestID,
+		Code:        http.StatusText(resp.StatusCode),
+		Message:     string(body),
+		Replacement: resp.Header.Get("Qai-Model-Replacement"),
 	}
 
 	var errBody apiErrorBody
